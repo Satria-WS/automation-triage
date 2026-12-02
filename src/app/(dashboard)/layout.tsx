@@ -1,22 +1,10 @@
 import { Suspense, type ReactNode } from "react";
-import { redirect } from "next/navigation";
 import { getServerSession } from "@/lib/auth";
 import { DashboardNavbar } from "@/components/shared/navbar";
 
-async function AuthenticatedShell({ children }: { children: ReactNode }) {
+async function DashboardHeader() {
   const session = await getServerSession();
-  if (!session?.user) {
-    redirect("/login");
-  }
-
-  return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <DashboardNavbar userEmail={session.user.email} />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-        {children}
-      </main>
-    </div>
-  );
+  return <DashboardNavbar userEmail={session?.user?.email} />;
 }
 
 export default function DashboardLayout({
@@ -25,14 +13,26 @@ export default function DashboardLayout({
   children: ReactNode;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
-          Loading workspace...
-        </div>
-      }
-    >
-      <AuthenticatedShell>{children}</AuthenticatedShell>
-    </Suspense>
+    <div className="flex min-h-screen flex-col bg-background">
+      {/*
+       * Auth redirects are handled in `src/proxy.ts` so they happen before
+       * rendering. Reading the session here only fills in the navbar, so it
+       * streams in behind its own boundary instead of holding `children`
+       * (and the instant-navigation validation) behind the request.
+       */}
+      <Suspense
+        fallback={
+          <div
+            aria-hidden
+            className="h-14 border-b border-border bg-card/80"
+          />
+        }
+      >
+        <DashboardHeader />
+      </Suspense>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+        {children}
+      </main>
+    </div>
   );
 }
