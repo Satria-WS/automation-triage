@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String
+  email         String         @unique
+  emailVerified Boolean        @default(false)
+  image         String?
+  passwordHash  String         @default("")
+  role          String         @default("USER")
+  pipelines     PipelineRule[]
+  mcpServers    McpEndpoint[]
+  events        TriageEvent[]
+  sessions      Session[]
+  accounts      Account[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model McpEndpoint {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  transport    String   @default("http") // "http" | "sse"
+  serverUrl    String
+  authHeader   String?
+  enabledTools String[] @default(["send_telegram_message", "append_google_sheet_row", "post_slack_alert"])
+  isBuiltIn    Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model PipelineRule {
+  id                String        @id @default(cuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name              String
+  webhookSlug       String        @unique
+  webhookSecret     String
+  systemInstruction String        @db.Text
+  routeTelegram     Boolean       @default(true)
+  routeSlack        Boolean       @default(false)
+  routeSheets       Boolean       @default(true)
+  isActive          Boolean       @default(true)
+  events            TriageEvent[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([userId])
+}
+
+model TriageEvent {
+  id              String       @id @default(cuid())
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pipelineId      String
+  pipeline        PipelineRule @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  sourceType      String       // "WEBHOOK" | "EMAIL_FORWARD" | "WEB_FORM" | "SIMULATOR"
+  senderInfo      String?
+  rawPayload      Json
+  priority        String       // "CRITICAL" | "HIGH" | "MEDIUM" | "LOW"
+  category        String       // "BUG_REPORT" | "BILLING" | "SALES_LEAD" | "FEATURE_REQUEST" | "SPAM"
+  sentiment       String       // "NEGATIVE" | "NEUTRAL" | "POSITIVE"
+  summary         String       @db.Text
+  suggestedAction String       @db.Text
+  mcpToolCalls    Json
+  latencyMs       Int
+  status          String       @default("PROCESSED") // "PROCESSING" | "PROCESSED" | "FAILED"
+  errorMessage    String?
+  createdAt       DateTime     @default(now())
+
+  @@index([userId])
+  @@index([pipelineId])
+  @@index([priority])
+}

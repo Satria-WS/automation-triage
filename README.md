@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TriageFlow AI — Automated Webhook Triage & MCP Notification Pipeline
 
-## Getting Started
+TriageFlow AI is a full-stack Next.js (App Router) event triage and automation pipeline that ingests incoming webhooks, contact forms, or forwarded emails, classifies priority/category/sentiment deterministically with **Google Gemini (`gemini-2.5-flash`)**, and dispatches structured notifications to **Telegram**, **Slack**, and **Google Sheets** through a built-in **Streamable HTTP MCP Server (`/api/mcp`)** and **TanStack AI MCP Client (`@tanstack/ai-mcp`)**.
 
-First, run the development server:
+## Architecture & Design Trade-offs
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. **Built-In Stateless Streamable HTTP MCP Server (`/api/mcp`):**
+   - Hosted directly inside Next.js using `@modelcontextprotocol/sdk` (`McpServer` + `WebStandardStreamableHTTPServerTransport` with `sessionIdGenerator: undefined`).
+   - **Trade-off:** Stateless per-request transport eliminates in-memory session state, making it 100% compatible with Vercel Serverless Functions at zero extra hosting cost, at the expense of per-request MCP handshake overhead.
+   - Protected via `Authorization: Bearer <MCP_INTERNAL_SECRET>`.
+2. **Server-Only MCP Client Factory (`src/features/mcp-integration/services/mcp-client-factory.ts`):**
+   - Strictly `import "server-only"`, supporting only `http` and `sse` transports (no `stdio` child processes) and gating tools against `McpEndpoint.enabledTools` and `PipelineRule` routing flags.
+3. **Two-Stage AI Pipeline (Structured Classification + MCP Dispatch):**
+   - Stage 1 (`classify-payload.ts`): Calls `@google/genai` with `responseMimeType: "application/json"` and an explicit `responseSchema` for deterministic `priority`, `category`, `sentiment`, `summary`, and `suggestedAction`.
+   - Stage 2 (`execute-mcp-dispatch.ts`): Passes filtered MCP tools into `@tanstack/ai` `chat()` with `@tanstack/ai-gemini` and records every tool invocation into `TriageEvent.mcpToolCalls`.
+4. **Feature-Based Boundaries & TanStack Query:**
+   - Thin `src/app/` routing layer; isolated `src/features/*` domains with no cross-feature imports; `ActionResponse<T>` return contract; and TanStack Query (`refetchInterval: 5000`) for live dashboard telemetry.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Setup & Local Development
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Copy `.env.example` to `.env` and fill in your **Neon PostgreSQL** (`DATABASE_URL`, `DIRECT_URL`), **Gemini** (`GEMINI_API_KEY`), **Better Auth** (`AUTH_SECRET`), and `MCP_INTERNAL_SECRET` values.
+2. Push the Prisma schema and seed demo data:
+   ```bash
+   npx prisma db push
+   npx tsx prisma/seed.ts
+   ```
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
