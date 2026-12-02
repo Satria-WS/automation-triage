@@ -33,17 +33,21 @@ export function McpConnectionForm() {
       .map((s) => s.trim())
       .filter(Boolean);
 
-    await registerMutation.mutateAsync({
-      name,
-      transport,
-      serverUrl,
-      authHeader,
-      enabledTools,
-    });
+    try {
+      await registerMutation.mutateAsync({
+        name,
+        transport,
+        serverUrl,
+        authHeader,
+        enabledTools,
+      });
 
-    setName("");
-    setServerUrl("");
-    setAuthHeader("");
+      setName("");
+      setServerUrl("");
+      setAuthHeader("");
+    } catch {
+      // `onError` already shows a toast; keep the entered values for a retry.
+    }
   }
 
   return (

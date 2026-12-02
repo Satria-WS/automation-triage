@@ -31,12 +31,14 @@ async function handleMcpRequest(request: Request): Promise<Response> {
     sessionIdGenerator: undefined,
   });
 
-  try {
-    await server.connect(transport);
-    return await transport.handleRequest(request);
-  } finally {
-    await server.close().catch(() => undefined);
-  }
+  await server.connect(transport);
+
+  // Don't close the server/transport here. `handleRequest` returns a
+  // streaming `Response`; closing them before the body is consumed aborts the
+  // stream, so MCP clients time out waiting for the initialize result. In
+  // stateless mode the per-request server is released once the response is
+  // fully read.
+  return transport.handleRequest(request);
 }
 
 export async function POST(request: Request): Promise<Response> {

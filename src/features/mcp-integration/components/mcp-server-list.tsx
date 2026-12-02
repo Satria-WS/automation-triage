@@ -30,13 +30,17 @@ export function McpServerList() {
     transport: string;
     serverUrl: string;
   }) {
-    const res = await testMutation.mutateAsync({
-      endpointId: endpoint.id,
-      transport: endpoint.transport === "sse" ? "sse" : "http",
-      serverUrl: endpoint.serverUrl,
-    });
-    if (res.data) {
-      setDiscoveredMap((prev) => ({ ...prev, [endpoint.id]: res.data ?? [] }));
+    try {
+      const res = await testMutation.mutateAsync({
+        endpointId: endpoint.id,
+        transport: endpoint.transport === "sse" ? "sse" : "http",
+        serverUrl: endpoint.serverUrl,
+      });
+      if (res.data) {
+        setDiscoveredMap((prev) => ({ ...prev, [endpoint.id]: res.data ?? [] }));
+      }
+    } catch {
+      // `onError` already shows a toast with the handshake failure.
     }
   }
 

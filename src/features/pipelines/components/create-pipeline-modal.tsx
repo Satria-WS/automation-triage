@@ -31,17 +31,21 @@ export function CreatePipelineModal() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    await createMutation.mutateAsync({
-      name,
-      webhookSlug,
-      systemInstruction,
-      routeTelegram,
-      routeSlack,
-      routeSheets,
-    });
-    setName("");
-    setWebhookSlug("");
-    setOpen(false);
+    try {
+      await createMutation.mutateAsync({
+        name,
+        webhookSlug,
+        systemInstruction,
+        routeTelegram,
+        routeSlack,
+        routeSheets,
+      });
+      setName("");
+      setWebhookSlug("");
+      setOpen(false);
+    } catch {
+      // `onError` already shows a toast; keep the form open for a retry.
+    }
   }
 
   return (

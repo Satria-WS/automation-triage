@@ -59,14 +59,20 @@ export function WebhookSimulatorDrawer({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    const res = await simulateMutation.mutateAsync({
-      pipelineId: pipelineId || undefined,
-      sourceType,
-      senderInfo,
-      payload: payloadText,
-    });
-    if (res.data) {
-      setLastResult(res.data);
+    try {
+      const res = await simulateMutation.mutateAsync({
+        pipelineId: pipelineId || undefined,
+        sourceType,
+        senderInfo,
+        payload: payloadText,
+      });
+      if (res.data) {
+        setLastResult(res.data);
+      }
+    } catch {
+      // The mutation's `onError` already surfaces the failure as a toast.
+      // Catch here so the rejected promise doesn't become an unhandled
+      // rejection in the browser.
     }
   }
 
