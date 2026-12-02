@@ -139,7 +139,7 @@ export async function executeMcpDispatch(
     ].join("\n");
 
     await chat({
-      adapter: getGeminiTextAdapter("gemini-2.5-flash"),
+      adapter: getGeminiTextAdapter(),
       threadId: crypto.randomUUID(),
       tools: gatedTools,
       messages: [{ role: "user", content: prompt }],

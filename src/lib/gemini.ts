@@ -14,7 +14,9 @@ export function getGeminiClient(): GoogleGenAI {
   return genAiSingleton;
 }
 
-export function getGeminiTextAdapter(model: "gemini-2.5-flash" = "gemini-2.5-flash") {
+export const GEMINI_MODEL = "gemini-3.5-flash-lite" as const;
+
+export function getGeminiTextAdapter(model: typeof GEMINI_MODEL = GEMINI_MODEL) {
   if (!process.env.GEMINI_API_KEY) {
     throw new Error("GEMINI_API_KEY is not configured.");
   }

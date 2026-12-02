@@ -68,7 +68,7 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const stream = chat({
-      adapter: getGeminiTextAdapter("gemini-2.5-flash"),
+      adapter: getGeminiTextAdapter(),
       threadId:
         typeof body?.threadId === "string" && body.threadId
           ? body.threadId

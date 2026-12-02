@@ -1,6 +1,6 @@
 # TriageFlow AI — Automated Webhook Triage & MCP Notification Pipeline
 
-TriageFlow AI is a full-stack Next.js (App Router) event triage and automation pipeline that ingests incoming webhooks, contact forms, or forwarded emails, classifies priority/category/sentiment deterministically with **Google Gemini (`gemini-2.5-flash`)**, and dispatches structured notifications to **Telegram**, **Slack**, and **Google Sheets** through a built-in **Streamable HTTP MCP Server (`/api/mcp`)** and **TanStack AI MCP Client (`@tanstack/ai-mcp`)**.
+TriageFlow AI is a full-stack Next.js (App Router) event triage and automation pipeline that ingests incoming webhooks, contact forms, or forwarded emails, classifies priority/category/sentiment deterministically with **Google Gemini (`gemini-3.5-flash-lite`)**, and dispatches structured notifications to **Telegram**, **Slack**, and **Google Sheets** through a built-in **Streamable HTTP MCP Server (`/api/mcp`)** and **TanStack AI MCP Client (`@tanstack/ai-mcp`)**.
 
 ## Architecture & Design Trade-offs
 

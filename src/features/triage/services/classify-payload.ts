@@ -1,7 +1,7 @@
 import "server-only";
 
 import { Type } from "@google/genai";
-import { getGeminiClient } from "@/lib/gemini";
+import { GEMINI_MODEL, getGeminiClient } from "@/lib/gemini";
 import { triageClassificationSchema } from "@/features/triage/schemas/triage-schema";
 import type { TriageClassification } from "@/features/triage/types/triage.types";
 
@@ -54,7 +54,7 @@ export async function classifyPayload(params: {
   ].join("\n\n");
 
   const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
+    model: GEMINI_MODEL,
     contents: prompt,
     config: {
       temperature: 0.1,
